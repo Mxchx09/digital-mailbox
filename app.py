@@ -104,7 +104,7 @@ app.jinja_env.globals["empfaenger_label"] = lambda key: RECIPIENTS.get(key, {}).
 STATUS = ["neu", "in Bearbeitung", "erledigt"]
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # ohne 0/O/1/I
 
-FMT = logging.Formatter("[%(asctime)s][%(levelname)-7s] %(name)s: %(message)s",
+FMT = logging.Formatter("[%(asctime)s][%(levelname)s] %(name)s: %(message)s",
                         datefmt="%Y-%m-%d %H:%M")
 logging.basicConfig(level=logging.INFO, stream=sys.stdout, force=True)
 logging.getLogger().handlers[0].setFormatter(FMT)
