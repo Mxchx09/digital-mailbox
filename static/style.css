@@ -519,6 +519,18 @@ footer .wrap {
   text-align: center;
 }
 
+footer .credits{
+  padding-bottom: 0;
+  margin-bottom: 0;
+  text-align: center;
+  font-size: 0.75rem;
+}
+
+footer .credits a {
+  color: var(--ink);
+}
+
+
 /* Small screens */
 @media (max-width: 30rem) {
   .brand img {
