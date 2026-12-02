@@ -76,10 +76,16 @@ RECIPIENTS = {
         "hint": "Verwaltung / Allgemeines",
         "topics": ["Unterricht", "Organisation / Verwaltung", "Vorschläge / Feedback", "Sonstiges"],
     },
-    "mv": {
+        "mv": {
         "label": "Mädchenvertretung",
-        "hint": "Verwaltung / Allgemeines",
-        "topics": ["Vorschläge / Feedback", "Sonstige"],
+        "hint": "Anliegen von und für Mädchen",
+        "topics": [
+            "Gleichberechtigung / Diskriminierung",
+            "Sicherheit / Wohlbefinden",
+            "Ausstattung / Hygiene",
+            "Vorschläge / Feedback",
+            "Sonstiges",
+        ],
     },
     "sozial": {
         "label": "Schulsozialarbeit (Maurice Kumar)",
