@@ -73,6 +73,14 @@ Anonymity is the core feature. Any change must preserve:
   "last admin can't be removed/demoted" checks.
 - All POSTs under `/verwaltung` are CSRF-checked in `protect_admin_posts`; forms there
   need `<input type="hidden" name="csrf" value="{{ csrf_token() }}">`.
+- **`backup_db.sh`** backs up a running container from the host: it runs `flask backup`
+  into `/data/backups` inside the container, copies the file to `$BACKUP_PATH` with
+  `podman cp` / `docker cp` and then deletes the copy in the container. The container
+  name `postfach` is fixed via `container_name` in `docker-compose.yml`. Host settings
+  come only from environment variables (`BACKUP_PATH` required; `ENGINE` optional,
+  default `podman`) – never hard-code host paths, usernames or server details, the
+  repo is public.
+  Backups contain every message, so don't leave copies inside the container volume.
 
 ## Frontend
 
@@ -119,5 +127,7 @@ Tests live in **`tests/`**:
 - New or changed **environment variable** → update the table in `README.md`,
   `.env.example` and `docker-compose.yml`.
 - New or changed **CLI command** → update the command list in `README.md`.
+- Changes to the `backup` command, the `/data` volume or `container_name` in
+  `docker-compose.yml` → check that `backup_db.sh` still works.
 - Don't reference local, untracked files (personal scripts, `.env`, local DBs) in
   shared docs or code.
