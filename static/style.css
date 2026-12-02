@@ -52,6 +52,11 @@ a {
   text-align: middle;
 }
 
+footer .credits {
+  padding: 0 1rem 1.3rem;
+  text-align: center;
+}
+
 /* Header accent */
 .stripe {
   height: 8px;
