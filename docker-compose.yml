@@ -2,6 +2,7 @@ services:
   postfach:
     build: .
     image: schulpostfach:latest
+    container_name: postfach
     restart: unless-stopped
     environment:
       SECRET_KEY: ${SECRET_KEY:?Bitte SECRET_KEY in der Datei .env setzen}
