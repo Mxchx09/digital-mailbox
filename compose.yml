@@ -1,7 +1,6 @@
 services:
   postfach:
-    build: .
-    image: schulpostfach:latest
+    image: ghcr.io/mxchx09/digital-mailbox:${POSTFACH_VERSION:-latest}
     container_name: postfach
     restart: unless-stopped
     environment:
