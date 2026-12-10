@@ -21,7 +21,6 @@ class Logs:
         logging.getLogger("werkzeug").setLevel(logging.ERROR)
         self.service = logging.getLogger("postfach")
 
-        # Audit-Log: eigene Datei neben der DB, taeglich neu, 180 Tage Aufbewahrung
         path = os.environ.get("AUDIT_LOG") or os.path.join(
             os.path.dirname(os.path.abspath(db_path)), "audit.log")
         self._audit = logging.getLogger("postfach.audit")
