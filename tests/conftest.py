@@ -1,10 +1,9 @@
 """Shared test setup."""
 import logging
 import os
-import sqlite3
+import smtplib
 import sys
 import tempfile
-from contextlib import closing
 
 import pytest
 
@@ -12,30 +11,29 @@ _tmpdir = tempfile.mkdtemp()
 os.environ["DB_PATH"] = os.path.join(_tmpdir, "test.db")
 os.environ["SECRET_KEY"] = "test-secret"
 
-# Make `import app` work no matter which folder you start pytest from.
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# The app lives in source/ and imports its modules flat (`from PostfachWeb import ...`).
+# Put source/ first, so `import app` never picks up another app.py on the path.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "source"))
 
 import app as app_module  # noqa: E402  (must come after setting DB_PATH)
+
+pf = app_module.postfach  # one Postfach instance; config, db, guard ... are shared by all parts
 
 
 @pytest.fixture
 def client():
-    app_module.app.config["TESTING"] = True
-    # In-memory rate limit and duplicate check would otherwise leak between tests.
-    app_module._recent.clear()
-    app_module._seen.clear()
-    app_module._fails.clear()  # login lockouts
-    with app_module.app.test_client() as c:
+    pf.app.config["TESTING"] = True
+    # In-memory rate limit, duplicate check and login lockouts would otherwise leak between tests.
+    pf.guard.clear()
+    with pf.app.test_client() as c:
         yield c
 
 
 @pytest.fixture(autouse=True)
 def fresh_db(tmp_path, monkeypatch):
-    path = str(tmp_path / "test.db")
-    monkeypatch.setattr(app_module, "DB_PATH", path)
-    with closing(sqlite3.connect(path)) as c:
-        app_module.migrate(c)
-        c.commit()
+    # Web, CLI and Notifier all use the same Database object, so changing its path is enough.
+    monkeypatch.setattr(pf.db, "path", str(tmp_path / "test.db"))
+    pf.db.migrate()
 
 
 @pytest.fixture
@@ -49,9 +47,10 @@ def audit_lines():
             lines.append(record.getMessage())
 
     handler = Recorder()
-    app_module.audit_log.addHandler(handler)
+    audit_logger = logging.getLogger("postfach.audit")
+    audit_logger.addHandler(handler)
     yield lines
-    app_module.audit_log.removeHandler(handler)
+    audit_logger.removeHandler(handler)
 
 
 # ========== E-Mail ==========
@@ -60,15 +59,15 @@ def audit_lines():
 def no_real_mail(monkeypatch):
     """SMTP settings come from the environment at import time; make sure no test can
     send real mail, even if they are set in the shell. Use `mail_server` to test mail."""
-    for name in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM"):
-        monkeypatch.setattr(app_module, name, "")
-    monkeypatch.setattr(app_module, "SMTP_SECURITY", "starttls")
+    for name in ("smtp_host", "smtp_user", "smtp_password", "smtp_from"):
+        monkeypatch.setattr(pf.config, name, "")
+    monkeypatch.setattr(pf.config, "smtp_security", "starttls")
 
     def refuse(*args, **kwargs):
         raise AssertionError("Test tried to open a real SMTP connection. Use the `mail_server` fixture.")
 
-    monkeypatch.setattr(app_module.smtplib, "SMTP", refuse)
-    monkeypatch.setattr(app_module.smtplib, "SMTP_SSL", refuse)
+    monkeypatch.setattr(smtplib, "SMTP", refuse)
+    monkeypatch.setattr(smtplib, "SMTP_SSL", refuse)
 
 
 class FakeConnection:
@@ -119,10 +118,10 @@ class FakeMailServer:
 def mail_server(no_real_mail, monkeypatch):
     """Fake SMTP settings and server. Depends on `no_real_mail` so it runs after it."""
     server = FakeMailServer()
-    monkeypatch.setattr(app_module, "SMTP_HOST", "smtp.test.invalid")
-    monkeypatch.setattr(app_module, "SMTP_PORT", 587)
-    monkeypatch.setattr(app_module, "SMTP_FROM", "postfach@test.invalid")
-    monkeypatch.setattr(app_module, "BASE_URL", "http://postfach.test")
-    monkeypatch.setattr(app_module.smtplib, "SMTP", lambda *a, **kw: server.connect("plain", *a, **kw))
-    monkeypatch.setattr(app_module.smtplib, "SMTP_SSL", lambda *a, **kw: server.connect("ssl", *a, **kw))
+    monkeypatch.setattr(pf.config, "smtp_host", "smtp.test.invalid")
+    monkeypatch.setattr(pf.config, "smtp_port", 587)
+    monkeypatch.setattr(pf.config, "smtp_from", "postfach@test.invalid")
+    monkeypatch.setattr(pf.config, "base_url", "http://postfach.test")
+    monkeypatch.setattr(smtplib, "SMTP", lambda *a, **kw: server.connect("plain", *a, **kw))
+    monkeypatch.setattr(smtplib, "SMTP_SSL", lambda *a, **kw: server.connect("ssl", *a, **kw))
     return server
