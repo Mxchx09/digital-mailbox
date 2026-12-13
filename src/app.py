@@ -19,12 +19,12 @@ import os
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from PostfachCLI import CLI
-from PostfachConsts import Config, recipient_label
-from PostfachDatabase import Database
-from PostfachLog import Logs
-from PostfachMail import Mailer, Notifier
-from PostfachWeb import Guard, Web
+from src.cli import CLI
+from src.constants import Config, recipient_label
+from src.db import Database
+from src.log import Logs
+from src.mail import Mailer, Notifier
+from src.web import Guard, Web
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # templates/ und static/ liegen dort
 
@@ -47,8 +47,9 @@ class Postfach:
         app = Flask(__name__, template_folder=os.path.join(ROOT, "templates"),
                     static_folder=os.path.join(ROOT, "static"))
         # Hinter dem Reverse Proxy der Schule (z. B. unter /postfach): Unterpfad und Protokoll aus den
-        # X-Forwarded-Headern uebernehmen. x_for bleibt bewusst aus, die App soll nie eine Client-IP sehen.
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_prefix=1, x_proto=1)
+        # X-Forwarded-Headern uebernehmen. x_for ist bewusst 0 (Standard waere 1!), die App soll nie
+        # eine Client-IP sehen.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_prefix=1, x_proto=1)
         app.config.update(
             SECRET_KEY=cfg.secret_key,
             SESSION_COOKIE_HTTPONLY=True,
