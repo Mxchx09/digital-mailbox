@@ -76,7 +76,7 @@ docker compose ps
 
 ```bash
 docker compose exec postfach \
-  flask --app app create-user admin --role admin
+  flask --app src.app create-user admin --role admin
 ```
 
 Die Anwendung ist danach erreichbar unter:
@@ -89,14 +89,14 @@ Die Anwendung ist danach erreichbar unter:
 Alle CLI-Befehle aus dem nächsten Abschnitt werden im Container so ausgeführt:
 
 ```bash
-docker compose exec postfach flask --app app <BEFEHL>
+docker compose exec postfach flask --app src.app <BEFEHL>
 ```
 
 Beispiel:
 
 ```bash
 docker compose exec postfach \
-  flask --app app list-users
+  flask --app src.app list-users
 ```
 
 Die Datenbank liegt im persistenten Docker-Volume `postfach-data`.
@@ -105,7 +105,7 @@ und die Datei anschließend aus dem Volume kopiert werden:
 
 ```bash
 docker compose exec postfach \
-  flask --app app backup /data/postfach-backup.db
+  flask --app src.app backup /data/postfach-backup.db
 docker cp "$(docker compose ps -q postfach)":/data/postfach-backup.db ./postfach-backup.db
 ```
 
@@ -113,41 +113,41 @@ docker cp "$(docker compose ps -q postfach)":/data/postfach-backup.db ./postfach
 
 ```bash
 # Zugang anlegen; das Passwort wird interaktiv abgefragt.
-flask --app app create-user NAME
+flask --app src.app create-user NAME
 
 # Admin anlegen
-flask --app app create-user NAME --role admin
+flask --app src.app create-user NAME --role admin
 
 # Zugang mit E-Mail-Adresse und Bereichen anlegen
-flask --app app create-user NAME \
+flask --app src.app create-user NAME \
   --email NAME@beispiel.at \
   --section sv \
   --section sozial
 
 # Alle Zugänge anzeigen
-flask --app app list-users
+flask --app src.app list-users
 
 # Passwort ändern; interaktive Abfrage
-flask --app app set-password NAME
+flask --app src.app set-password NAME
 
 # Benutzernamen ändern
-flask --app app rename-user ALT NEU
+flask --app src.app rename-user ALT NEU
 
 # Rolle ändern
-flask --app app set-role NAME admin
-flask --app app set-role NAME empfaenger
+flask --app src.app set-role NAME admin
+flask --app src.app set-role NAME empfaenger
 
 # Bereiche festlegen; ohne Bereich sieht der Zugang keine Nachrichten
-flask --app app set-sections NAME sv sozial direktion
-flask --app app set-sections NAME
+flask --app src.app set-sections NAME sv sozial direktion
+flask --app src.app set-sections NAME
 
 # E-Mail-Adresse setzen oder entfernen
-flask --app app set-email NAME NAME@beispiel.at
-flask --app app set-email NAME
+flask --app src.app set-email NAME NAME@beispiel.at
+flask --app src.app set-email NAME
 
 # Zugang löschen; fragt standardmäßig nach
-flask --app app remove-user NAME
-flask --app app remove-user NAME --yes
+flask --app src.app remove-user NAME
+flask --app src.app remove-user NAME --yes
 ```
 
 Bereiche: `sv`, `sozial` und `direktion`
@@ -158,28 +158,28 @@ Rollen: `admin` und `empfaenger`.
 
 ```bash
 # Übersicht ohne Nachrichteninhalte
-flask --app app stats
+flask --app src.app stats
 
 # Eine Nachricht anhand ihrer ID löschen
-flask --app app delete-message ID
-flask --app app delete-message ID --yes
+flask --app src.app delete-message ID
+flask --app src.app delete-message ID --yes
 
 # Nachrichten löschen, die älter als N Tage sind
-flask --app app purge --days N
-flask --app app purge --days N --only-done
-flask --app app purge --days N --only-done --yes
+flask --app src.app purge --days N
+flask --app src.app purge --days N --only-done
+flask --app src.app purge --days N --only-done --yes
 
 # Alle Nachrichten löschen, Zugänge behalten
-flask --app app clear-messages
-flask --app app clear-messages --yes
+flask --app src.app clear-messages
+flask --app src.app clear-messages --yes
 
 # Nachrichten und Zugänge löschen
-flask --app app reset-db
-flask --app app reset-db --yes
+flask --app src.app reset-db
+flask --app src.app reset-db --yes
 
 # Datenbank sichern; Ziel ist optional
-flask --app app backup
-flask --app app backup ./postfach-backup.db
+flask --app src.app backup
+flask --app src.app backup ./postfach-backup.db
 ```
 
 Löschbefehle fragen standardmäßig nach einer Bestätigung. Mit `--yes` wird
@@ -248,8 +248,8 @@ Alle Befehle müssen aus demselben Projektordner ausgeführt werden. Alternativ
 kann mit `DB_PATH` ein absoluter Datenbankpfad angegeben werden.
 
 ```bash
-flask --app app create-user admin --role admin
-flask --app app run
+flask --app src.app create-user admin --role admin
+flask --app src.app run
 ```
 
 Die Anwendung ist danach erreichbar unter:

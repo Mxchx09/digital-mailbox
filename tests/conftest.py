@@ -11,11 +11,11 @@ _tmpdir = tempfile.mkdtemp()
 os.environ["DB_PATH"] = os.path.join(_tmpdir, "test.db")
 os.environ["SECRET_KEY"] = "test-secret"
 
-# The app lives in source/ and imports its modules flat (`from PostfachWeb import ...`).
-# Put source/ first, so `import app` never picks up another app.py on the path.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "source"))
+# The app lives in src/ as a package (`from src.web import ...`).
+# Put the repo root first, so `src` is always this project's package.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import app as app_module  # noqa: E402  (must come after setting DB_PATH)
+import src.app as app_module  # noqa: E402  (must come after setting DB_PATH)
 
 pf = app_module.postfach  # one Postfach instance; config, db, guard ... are shared by all parts
 

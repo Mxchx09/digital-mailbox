@@ -21,12 +21,12 @@ import pytest
 from flask import request, session
 from werkzeug.security import generate_password_hash
 
-import PostfachConsts as consts
-import PostfachMail
+import src.constants as consts
+import src.mail as mail_module
 from conftest import pf
-from PostfachConsts import Config
-from PostfachDatabase import Database
-from PostfachWeb import Guard, hash_code, new_code, validate
+from src.constants import Config
+from src.db import Database
+from src.web import Guard, hash_code, new_code, validate
 
 # ========== Pure functions ==========
 
@@ -227,7 +227,7 @@ class FakeThread:
 @pytest.fixture
 def fake_thread(monkeypatch):
     FakeThread.started = []
-    monkeypatch.setattr(PostfachMail.threading, "Thread", FakeThread)
+    monkeypatch.setattr(mail_module.threading, "Thread", FakeThread)
     return FakeThread
 
 
@@ -281,7 +281,7 @@ def fake_sleep(monkeypatch):
         sleeps.append(seconds)
 
     monkeypatch.setattr(pf.config, "notify_at", "07:00")
-    monkeypatch.setattr(PostfachMail.time, "sleep", sleep)
+    monkeypatch.setattr(mail_module.time, "sleep", sleep)
     return sleeps
 
 
@@ -1121,7 +1121,7 @@ def test_student_reply_triggers_new_notification(client, mail_server, monkeypatc
     assert len(mail_server.sent) == 2
 
 
-# ---------- CLI: flask --app app test-mail / send-notifications ----------
+# ---------- CLI: flask --app src.app test-mail / send-notifications ----------
 
 def test_cli_test_mail(mail_server):
     result = pf.app.test_cli_runner().invoke(args=["test-mail", "anna@schule.test"])
@@ -1466,7 +1466,7 @@ def test_audit_log_goes_to_rotating_file_only():
 
 
 def test_logs_setup_twice_adds_no_second_file_handler():
-    from PostfachLog import Logs
+    from src.log import Logs
     Logs(os.environ["DB_PATH"])
     handlers = logging.getLogger("postfach.audit").handlers
     # otherwise every line is written twice (pytest adds its own capture handlers, ignore those)

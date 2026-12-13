@@ -9,7 +9,7 @@ from email.message import EmailMessage
 from email.utils import formatdate
 from zoneinfo import ZoneInfo
 
-from PostfachConsts import RECIPIENTS
+from src.constants import RECIPIENTS
 
 
 class Mailer:

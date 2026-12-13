@@ -12,7 +12,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py .
+COPY src src
 COPY static static
 COPY templates templates
 
@@ -25,4 +25,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 
 # Ein Prozess mit Threads: gemeinsame Zaehler (Login-Sperre, Limit). Keine Zugriffslogs, damit keine IPs entstehen.
 CMD ["gunicorn", "-w", "1", "--threads", "4", "-b", "0.0.0.0:8000", \
-     "--access-logfile", "/dev/null", "--error-logfile", "-", "--no-control-socket", "app:app"]
+     "--access-logfile", "/dev/null", "--error-logfile", "-", "--no-control-socket", "src.app:app"]

@@ -6,7 +6,7 @@ from datetime import date
 
 from flask import g
 
-from PostfachConsts import RECIPIENTS
+from src.constants import RECIPIENTS
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS messages (

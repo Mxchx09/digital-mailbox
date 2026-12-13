@@ -8,7 +8,7 @@ from functools import wraps
 from flask import abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
-from PostfachConsts import (CHAT_BURST, CHAT_MAX, CODE_ALPHABET, MAX_AGE, MAX_LEN, MIN_SECONDS,
+from src.constants import (CHAT_BURST, CHAT_MAX, CODE_ALPHABET, MAX_AGE, MAX_LEN, MIN_SECONDS,
                             MIN_UNIQUE, MIN_WORDS, RECIPIENTS, STATUS)
 
 

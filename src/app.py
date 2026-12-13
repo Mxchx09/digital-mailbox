@@ -7,12 +7,12 @@ Anonymitaet by design:
 Server-Logs (nginx/gunicorn) muessen ebenfalls ohne IP laufen, siehe README.
 
 Aufbau: dieses Modul setzt nur die Teile zusammen.
-  PostfachConsts    feste Werte, Config (Umgebungsvariablen)
-  PostfachLog       Service- und Audit-Log
-  PostfachDatabase  SQLite: Schema, Migration, Abfragen
-  PostfachMail      Mailversand, Sammelbenachrichtigung, taeglicher Versand
-  PostfachWeb       Seiten fuer Schueler und Verwaltung, Bot-/Spamschutz
-  PostfachCLI       Verwaltungsbefehle (flask --app app <befehl>)
+  constants   feste Werte, Config (Umgebungsvariablen)
+  log         Service- und Audit-Log
+  db          SQLite: Schema, Migration, Abfragen
+  mail        Mailversand, Sammelbenachrichtigung, taeglicher Versand
+  web         Seiten fuer Schueler und Verwaltung, Bot-/Spamschutz
+  cli         Verwaltungsbefehle (flask --app src.app <befehl>)
 """
 import os
 

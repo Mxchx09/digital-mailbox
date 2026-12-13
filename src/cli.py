@@ -1,4 +1,4 @@
-"""Verwaltungsbefehle: flask --app app <befehl>"""
+"""Verwaltungsbefehle: flask --app src.app <befehl>"""
 import os
 import re
 import sqlite3
@@ -7,7 +7,7 @@ from datetime import date, timedelta
 import click
 from werkzeug.security import generate_password_hash
 
-from PostfachConsts import RECIPIENTS, ROLES, recipient_label
+from src.constants import RECIPIENTS, ROLES, recipient_label
 
 
 def _name(s):
