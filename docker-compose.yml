@@ -15,8 +15,8 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       BASE_URL: ${BASE_URL:-http://localhost:8000}
-      NOTIFY_AT: ${NOTIFY_AT:-07:00}
-      NOTIFY_TZ: ${NOTIFY_TZ:-Europe/Vienna}
+      NOTIFY_AT: ${NOTIFY_AT}
+      NOTIFY_TZ: ${NOTIFY_TZ}
     ports:
       - "${BIND:-127.0.0.1}:8000:8000"
     volumes:
