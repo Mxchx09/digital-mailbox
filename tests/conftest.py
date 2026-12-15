@@ -2,10 +2,12 @@
 import logging
 import os
 import smtplib
+import sqlite3
 import sys
 import tempfile
 
 import pytest
+from werkzeug.security import generate_password_hash
 
 _tmpdir = tempfile.mkdtemp()
 os.environ["DB_PATH"] = os.path.join(_tmpdir, "test.db")
@@ -16,6 +18,7 @@ os.environ["SECRET_KEY"] = "test-secret"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import src.app as app_module  # noqa: E402  (must come after setting DB_PATH)
+from src.web import hash_code, new_code  # noqa: E402
 
 pf = app_module.postfach  # one Postfach instance; config, db, guard ... are shared by all parts
 
@@ -125,3 +128,76 @@ def mail_server(no_real_mail, monkeypatch):
     monkeypatch.setattr(smtplib, "SMTP", lambda *a, **kw: server.connect("plain", *a, **kw))
     monkeypatch.setattr(smtplib, "SMTP_SSL", lambda *a, **kw: server.connect("ssl", *a, **kw))
     return server
+
+
+# ========== Helpers shared by several test files ==========
+GOOD_TEXT = "Im Klassenzimmer ist es immer viel zu kalt"
+
+CODE_RE = r"[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}"
+PASSWORD = "richtig-langes-passwort"
+
+
+def add_user(username, email="", sections=("sv",), role="empfaenger", password="x"):
+    """Inserts a user; pass a real `password` only when the test logs in with it (hashing is slow)."""
+    pw_hash = password if password == "x" else generate_password_hash(password)
+    with pf.db.cli() as c:
+        return c.execute("INSERT INTO users (username, pw_hash, role, email, sections) VALUES (?,?,?,?,?)",
+                         (username, pw_hash, role, email, ",".join(sections))).lastrowid
+
+
+def add_message(empfaenger="sv", text=GOOD_TEXT, datum="2026-01-01", status="neu", code=None):
+    with pf.db.cli() as c:
+        return c.execute("INSERT INTO messages (code_hash, empfaenger, kategorie, text, datum, status) "
+                         "VALUES (?, ?, 'Sonstiges', ?, ?, ?)",
+                         (hash_code(code or new_code()), empfaenger, text, datum, status)).lastrowid
+
+
+def add_chat(mid, von, text="Hallo"):
+    with pf.db.cli() as c:
+        c.execute("INSERT INTO chat (message_id, von, text, datum) VALUES (?, ?, ?, '2026-01-01')",
+                  (mid, von, text))
+
+
+def get_message(mid):
+    with pf.db.cli() as c:
+        c.row_factory = sqlite3.Row
+        return c.execute("SELECT * FROM messages WHERE id=?", (mid,)).fetchone()
+
+
+def get_chat(mid):
+    with pf.db.cli() as c:
+        return c.execute("SELECT von, text FROM chat WHERE message_id=? ORDER BY id", (mid,)).fetchall()
+
+
+def mail_flags():
+    """mail_gesendet per message: 0 = not reported yet, 1 = reported."""
+    with pf.db.cli() as c:
+        return [r[0] for r in c.execute("SELECT mail_gesendet FROM messages ORDER BY id")]
+
+
+def log_in(client, uid):
+    """Logs in without the password form and sets the CSRF token to 'csrf'."""
+    with client.session_transaction() as s:
+        s["uid"] = uid
+        s["csrf"] = "csrf"
+
+
+def send_form(client, **overrides):
+    data = {"empfaenger": "sv", "kategorie": "Unterricht", "text": GOOD_TEXT, "zt": pf.guard.make_token()}
+    data.update(overrides)
+    return client.post("/senden", data=data)
+
+
+def html_of(response):
+    return response.get_data(as_text=True)
+
+
+def login_form(client, username, password):
+    client.get("/verwaltung/login")  # creates the CSRF token in the session
+    with client.session_transaction() as s:
+        csrf = s["csrf"]
+    return client.post("/verwaltung/login", data={"username": username, "password": password, "csrf": csrf})
+
+
+def cli(*args, input=None):
+    return pf.app.test_cli_runner().invoke(args=list(args), input=input)
