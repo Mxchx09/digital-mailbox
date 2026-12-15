@@ -193,8 +193,10 @@ Tests live in **`tests/`**:
   `monkeypatch.setattr(pf.guard, "min_seconds", 0)` to skip the bot delay.
 - Patch module-level things like `time.sleep` or `threading.Thread` on the module that
   uses them (e.g. the `src/mail.py` module), not globally.
-- `tests/test_app.py` holds the suite, grouped by section headers. Add new tests next to
-  related ones.
+- One test file per source module (`test_web.py`, `test_mail.py`, `test_db.py`, `test_cli.py`,
+  `test_log.py`, `test_constants.py`, `test_app.py`), grouped by section headers. Add new tests
+  next to related ones. Helpers used by several files (`add_user`, `add_message`, `cli` …) live in
+  `tests/conftest.py`.
 - **Always write tests for new features and changed behaviour** – a change isn't done
   without them. This matters most for anything touching anonymity, logging, access
   control or notifications.
