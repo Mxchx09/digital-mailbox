@@ -21,7 +21,7 @@ fi
 
 echo "Backup erstellen..."
 "$ENGINE" exec "$CONTAINER_NAME" mkdir -p "$BACKUP_PATH_INTERNAL"
-"$ENGINE" exec "$CONTAINER_NAME" flask --app app backup "$BACKUP_PATH_INTERNAL"/"$FILENAME"
+"$ENGINE" exec "$CONTAINER_NAME" flask --app src.app backup "$BACKUP_PATH_INTERNAL"/"$FILENAME"
 
 echo "Auf host kopieren..."
 "$ENGINE" cp "$CONTAINER_NAME":"$BACKUP_PATH_INTERNAL"/"$FILENAME" "$BACKUP_PATH"/
