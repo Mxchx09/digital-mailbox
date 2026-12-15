@@ -1,120 +1,83 @@
-#!/usr/bin/python
-import subprocess
-from os import PathLike
+#!/usr/bin/env python3
+"""
+Umgebungsvariablen: BACKUP_PATH (Pflicht), ENGINE (Standard: podman), CONTAINER_NAME (Standard: postfach).
+"""
 import os
+import subprocess
+import sys
+from datetime import datetime, timedelta
 from pathlib import Path
-import datetime
-import time
+
+BACKUP_PATH_INTERNAL = "/data/backups"
+FILENAME_FORMAT = "backup_%Y-%m-%d_%H-%M-%S.db"
+KEEP_DAYS = 30
 
 
-class Backuper:
-    def __init__(
-        self,
-        backup_path: PathLike[str | Path],
-        engine: str = "podman",
-        container_name: str = "postfach",
-    ):
-        self.backup_path: Path = Path(backup_path)
-        self.engine: str = str(engine).lower()
-        self.container_name: str = container_name
-        self.backup_path_internal: Path = Path("/data/backups")
-        self.filename: str = (
-            "backup_" + datetime.date.fromtimestamp(time.time()).isoformat() + ".db"
-        )
+def backup(backup_path: Path, engine: str = "podman", container: str = "postfach") -> Path:
+    """Backup im Container anlegen, auf den Host kopieren und im Container loeschen."""
+    filename = datetime.now().strftime(FILENAME_FORMAT)
+    internal = f"{BACKUP_PATH_INTERNAL}/{filename}"
+    target = backup_path / filename
 
-    @staticmethod
-    def _print_p(p) -> None:
-        for line in p.stdout:
-            print(">>", line, end="")
-        p.wait()
+    def run(*args: str) -> None:
+        subprocess.run([engine, *args], check=True)
 
-    def _mkdir_internal_path(self) -> None:
+    print("Backup erstellen...")
+    run("exec", container, "mkdir", "-p", BACKUP_PATH_INTERNAL)
+    try:
+        run("exec", container, "flask", "--app", "app", "backup", internal)
+        print("Auf Host kopieren...")
+        run("cp", f"{container}:{internal}", str(target))
+    finally:
+        # Cleanup
+        run("exec", container, "rm", "-f", internal)
+    return target
+
+
+def delete_old(backup_path: Path, days: int = KEEP_DAYS) -> list[Path]:
+    """Backups loeschen, die aelter als `days` Tage sind (Alter laut Dateiname)."""
+    cutoff = datetime.now() - timedelta(days=days)
+    deleted = []
+    for f in sorted(backup_path.glob("backup_*.db")):
         try:
-            CMD = [
-                self.engine,
-                "exec",
-                self.container_name,
-                "mkdir",
-                "-p",
-                self.backup_path_internal,
-            ]
-            p: subprocess.Popen = subprocess.Popen(
-                CMD, stdout=subprocess.PIPE, text=True
-            )
-            self._print_p(p)
-        except Exception as e:
-            print(e)
+            created = datetime.strptime(f.name, FILENAME_FORMAT)
+        except ValueError:
+            continue
+        if created < cutoff:
+            f.unlink()
+            deleted.append(f)
+    return deleted
 
-    def _make_backup(self) -> None:
-        try:
-            CMD = [
-                self.engine,
-                "exec",
-                self.container_name,
-                "flask",
-                "--app",
-                "app",
-                "backup",
-                Path(self.backup_path_internal) / self.filename,
-            ]
-            p: subprocess.Popen = subprocess.Popen(
-                CMD, stdout=subprocess.PIPE, text=True
-            )
-            self._print_p(p)
-        except Exception as e:
-            print(e)
 
-    def _copy_host(self) -> None:
-        try:
-            CMD = [
-                self.engine,
-                "cp",
-                f"{self.container_name}:{Path(self.backup_path_internal) / self.filename}",
-                f"{self.backup_path}/",
-            ]
-            p: subprocess.Popen = subprocess.Popen(
-                CMD, stdout=subprocess.PIPE, text=True
-            )
-            self._print_p(p)
-        except Exception as e:
-            print(e)
+def main() -> int:
+    backup_path = os.getenv("BACKUP_PATH")
+    if not backup_path:
+        print("Bitte setze die BACKUP_PATH Umgebungsvariable", file=sys.stderr)
+        return 1
+    if not Path(backup_path).is_dir():
+        print(f"Backup-Pfad ({backup_path}) nicht gefunden", file=sys.stderr)
+        return 1
+    engine = os.getenv("ENGINE") or "podman"
+    container = os.getenv("CONTAINER_NAME") or "postfach"
 
-    def _clean_container(self) -> None:
-        try:
-            CMD = [
-                self.engine,
-                "exec",
-                self.container_name,
-                "rm",
-                Path(self.backup_path_internal) / self.filename,
-            ]
-            p: subprocess.Popen = subprocess.Popen(
-                CMD, stdout=subprocess.PIPE, text=True
-            )
-            self._print_p(p)
-        except Exception as e:
-            print(e)
+    try:
+        target = backup(Path(backup_path), engine, container)
+    except FileNotFoundError:
+        print(f"'{engine}' nicht gefunden", file=sys.stderr)
+        return 1
+    except subprocess.CalledProcessError as e:
+        print(f"Fehlgeschlagen: {' '.join(e.cmd)}", file=sys.stderr)
+        return 1
+    print(f"Gespeichert: {target}")
 
-    def run(self) -> None:
-        self._mkdir_internal_path()
-        self._make_backup()
-        self._copy_host()
-        self._clean_container()
+    try:
+        for f in delete_old(Path(backup_path)):
+            print(f"Geloescht: {f}")
+    except OSError as e:
+        print(f"Alte Backups loeschen fehlgeschlagen: {e}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    container_name: str = os.getenv("CONTAINER_NAME")
-    if not container_name:
-        container_name = "postfach"
-
-    container_engine: str = os.getenv("ENGINE")
-    if not container_engine:
-        container_engine = "podman"
-
-    backup_path: str = os.getenv("BACKUP_PATH")
-    if not backup_path:
-        print("Bitte setze die BACKUP_PATH Umgebungsvariable")
-        os._exit(1)
-
-    backuper = Backuper(backup_path, container_engine, container_name)
-    backuper.run()
+    sys.exit(main())
