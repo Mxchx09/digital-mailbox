@@ -82,7 +82,7 @@ through its constructor; there is no module-level state besides constants.
 - **One gunicorn worker with threads** (see `Dockerfile`): `Guard` state is shared
   in-memory state. Don't switch to multiple workers.
 - The entry point is referenced in several places: `Dockerfile` (`COPY` lines and
-  gunicorn `CMD`), `compose.yml`, `backup_db.sh` (`flask --app …`) and the
+  gunicorn `CMD`), `compose.yml`, `backup_db.py` (`flask --app …`) and the
   commands in `README.md`. If the module path or files change, update all of them.
   The Dockerfile copies files explicitly, so new top-level files/folders must be added there.
 
