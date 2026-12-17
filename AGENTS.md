@@ -82,7 +82,7 @@ through its constructor; there is no module-level state besides constants.
 - **One gunicorn worker with threads** (see `Dockerfile`): `Guard` state is shared
   in-memory state. Don't switch to multiple workers.
 - The entry point is referenced in several places: `Dockerfile` (`COPY` lines and
-  gunicorn `CMD`), `compose.yml`, `backup_db.sh` (`flask --app …`) and the
+  gunicorn `CMD`), `compose.yml`, `backup_db.py` (`flask --app …`) and the
   commands in `README.md`. If the module path or files change, update all of them.
   The Dockerfile copies files explicitly, so new top-level files/folders must be added there.
 
@@ -131,14 +131,19 @@ through its constructor; there is no module-level state besides constants.
 - Usernames are stored lowercase (`_name`); passwords need at least 10 characters.
 - All POSTs under `/verwaltung` are CSRF-checked in `Web.protect_admin_posts`; forms there
   need `<input type="hidden" name="csrf" value="{{ csrf_token() }}">`. Logout is POST-only.
-- **`backup_db.sh`** backs up a running container from the host: it runs `flask backup`
+- **`backup_db.py`** backs up a running container from the host: it runs `flask backup`
   into `/data/backups` inside the container, copies the file to `$BACKUP_PATH` with
-  `podman cp` / `docker cp` and then deletes the copy in the container. The container
-  name `postfach` is fixed via `container_name` in `compose.yml`. Host settings
-  come only from environment variables (`BACKUP_PATH` required; `ENGINE` optional,
-  default `podman`) – never hard-code host paths, usernames or server details, the
-  repo is public. Backups contain every message (written with mode `0600`), so don't
-  leave copies inside the container volume.
+  `podman cp` / `docker cp` and then deletes the copy in the container – in a `finally`,
+  so it's removed even when a step fails. Every failing command aborts with exit code 1.
+  After a successful backup it deletes backups older than 30 days (`KEEP_DAYS`), judged
+  by the timestamp in the file name (`FILENAME_FORMAT`); files with other names are
+  never touched, and nothing is deleted when the backup failed.
+  The container name `postfach` is fixed via `container_name` in `compose.yml`.
+  Host settings come only from environment variables (`BACKUP_PATH` required; `ENGINE`
+  optional, default `podman`; `CONTAINER_NAME` optional, default `postfach`) – never
+  hard-code host paths, usernames or server details, the repo is public.
+  Backups contain every message (written with mode `0600`), so don't leave copies inside
+  the container volume.
 
 ### Container
 
@@ -220,6 +225,6 @@ Tests live in **`tests/`**:
 - New or changed **CLI command** → update the command list in `README.md`.
 - New **audit action** → update the action table in `README.md`.
 - Changes to the entry point, file layout, the `backup` command, the `/data` volume or
-  `container_name` → check `Dockerfile`, `compose.yml`, `backup_db.sh` and `README.md`.
+  `container_name` → check `Dockerfile`, `compose.yml`, `backup_db.py` and `README.md`.
 - Don't reference local, untracked files (personal scripts, `.env`, local DBs) in
   shared docs or code.
