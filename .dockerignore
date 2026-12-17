@@ -6,5 +6,6 @@ venv
 __pycache__
 *.pyc
 *.md
+compose.override.yml
 docker-compose.override.yml
 *.sh

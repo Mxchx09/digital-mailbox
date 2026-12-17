@@ -66,10 +66,10 @@ Danach `SECRET_KEY` in `.env` durch einen festen zufälligen Wert ersetzen:
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Image bauen und Container starten:
+Container starten (wird von ghcr gepullt):
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 docker compose ps
 ```
 
