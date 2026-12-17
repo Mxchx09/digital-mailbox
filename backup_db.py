@@ -25,7 +25,7 @@ def backup(backup_path: Path, engine: str = "podman", container: str = "postfach
     print("Backup erstellen...")
     run("exec", container, "mkdir", "-p", BACKUP_PATH_INTERNAL)
     try:
-        run("exec", container, "flask", "--app", "app", "backup", internal)
+        run("exec", container, "flask", "--app", "src.app", "backup", internal)
         print("Auf Host kopieren...")
         run("cp", f"{container}:{internal}", str(target))
     finally:
