@@ -1,6 +1,7 @@
 services:
   postfach:
     image: ghcr.io/mxchx09/digital-mailbox:${POSTFACH_VERSION:-latest}
+    build: .
     container_name: postfach
     restart: unless-stopped
     environment:

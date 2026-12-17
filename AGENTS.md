@@ -82,7 +82,7 @@ through its constructor; there is no module-level state besides constants.
 - **One gunicorn worker with threads** (see `Dockerfile`): `Guard` state is shared
   in-memory state. Don't switch to multiple workers.
 - The entry point is referenced in several places: `Dockerfile` (`COPY` lines and
-  gunicorn `CMD`), `docker-compose.yml`, `backup_db.sh` (`flask --app …`) and the
+  gunicorn `CMD`), `compose.yml`, `backup_db.sh` (`flask --app …`) and the
   commands in `README.md`. If the module path or files change, update all of them.
   The Dockerfile copies files explicitly, so new top-level files/folders must be added there.
 
@@ -134,7 +134,7 @@ through its constructor; there is no module-level state besides constants.
 - **`backup_db.sh`** backs up a running container from the host: it runs `flask backup`
   into `/data/backups` inside the container, copies the file to `$BACKUP_PATH` with
   `podman cp` / `docker cp` and then deletes the copy in the container. The container
-  name `postfach` is fixed via `container_name` in `docker-compose.yml`. Host settings
+  name `postfach` is fixed via `container_name` in `compose.yml`. Host settings
   come only from environment variables (`BACKUP_PATH` required; `ENGINE` optional,
   default `podman`) – never hard-code host paths, usernames or server details, the
   repo is public. Backups contain every message (written with mode `0600`), so don't
@@ -145,6 +145,18 @@ through its constructor; there is no module-level state besides constants.
 - The container runs as a non-root user with `read_only: true`, `cap_drop: ALL` and
   `no-new-privileges`. Only `/data` (volume: DB, audit log, backups) and `/tmp` are
   writable. Anything the app writes must go to `/data`. Don't loosen these settings.
+
+### Container image
+
+- Images are built and published to GHCR by `.github/workflows/publish-image.yml` and
+  pulled by `compose.yml` as `ghcr.io/mxchx09/digital-mailbox:${POSTFACH_VERSION:-latest}`.
+- Tag scheme: every push to `main` publishes `:main` (bleeding edge); a `v*` tag
+  publishes the semver tags (`:1.2.3`, `:1.2`) plus `:latest` (curated release).
+  `latest` is added by `metadata-action`'s `latest=auto` for semver refs only – don't
+  add a `type=raw,value=latest` entry for branches, so `latest` stays reserved for
+  curated releases.
+- Until the first `v*` release is pushed there is no `:latest`; use
+  `POSTFACH_VERSION=main` (bleeding edge) or a concrete version tag.
 
 ## Frontend
 
@@ -204,10 +216,10 @@ Tests live in **`tests/`**:
 ## Keep docs in sync
 
 - New or changed **environment variable** → update `Config`, the table in `README.md`,
-  `.env.example` and `docker-compose.yml`.
+  `.env.example` and `compose.yml`.
 - New or changed **CLI command** → update the command list in `README.md`.
 - New **audit action** → update the action table in `README.md`.
 - Changes to the entry point, file layout, the `backup` command, the `/data` volume or
-  `container_name` → check `Dockerfile`, `docker-compose.yml`, `backup_db.sh` and `README.md`.
+  `container_name` → check `Dockerfile`, `compose.yml`, `backup_db.sh` and `README.md`.
 - Don't reference local, untracked files (personal scripts, `.env`, local DBs) in
   shared docs or code.

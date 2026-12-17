@@ -36,6 +36,7 @@ oder der `.env` Datei gesetzt werden.
 
 | Variable | Beschreibung | Standard lokal | Standard Docker |
 |---|---|---:|---:|
+| `POSTFACH_VERSION` | Der Container-Tag der für das Image benutzt wird. | - | `latest` |
 | `SECRET_KEY` | Schlüssel für Sitzungen und Formularschutz. Im Betrieb einen festen, zufälligen Wert setzen. | zufällig bei jedem Start | erforderlich |
 | `HTTPS` | Setzt Sitzungs-Cookies auf „nur über HTTPS“. | `0` | `0` |
 | `DB_PATH` | Pfad zur SQLite-Datenbank. | `postfach.db` | `/data/postfach.db` |
